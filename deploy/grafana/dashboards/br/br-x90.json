@@ -1,8 +1,8 @@
 {
   "uid": "br-x90",
-  "title": "B&R X90",
-  "description": "Bearing temperatures from the X90, plus the diagnostic logbooks.",
-  "tags": ["br", "x90"],
+  "title": "Cargo · B&R X90",
+  "description": "Cargo vehicle, B&R X90. Front and rear gyros: speed, pressure, vibration, and bearing temperature, plus warnings and errors.",
+  "tags": ["cargo", "br", "x90"],
   "timezone": "browser",
   "refresh": "1s",
   "liveNow": true,
@@ -11,15 +11,142 @@
   "time": {"from": "now-6h", "to": "now"},
   "panels": [
     {
+      "id": 1,
+      "type": "stat",
+      "title": "Recording",
+      "description": "Live while gyro values are being collected. Turns red if the recorder has not checked in for 3 minutes, so the numbers on this page are no longer current.",
+      "gridPos": {"x": 0, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "Not live", "color": "red"}, "1": {"text": "Live", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "#F2495C", "value": null}, {"color": "#73BF69", "value": 1}]}
+        }
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN EXISTS (SELECT 1 FROM recorder_status rs JOIN controllers c ON c.id = rs.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND rs.listening AND rs.last_seen > now() - interval '3 minutes') THEN 1 ELSE 0 END AS \"Recording\""
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "Errors",
+      "description": "B&R logger level 3 in the selected time range.",
+      "gridPos": {"x": 3, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69", "value": null}, {"color": "#F2495C", "value": 1}]}
+        }
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS \"Errors\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.endpoint LIKE 'sdm://%' AND sa.value_num >= 3 AND $__timeFilter(sa.received_at)"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "Warnings",
+      "description": "B&R logger level 2 in the selected time range.",
+      "gridPos": {"x": 6, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69", "value": null}, {"color": "#FF9830", "value": 1}]}
+        }
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS \"Warnings\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.endpoint LIKE 'sdm://%' AND sa.value_num >= 2 AND sa.value_num < 3 AND $__timeFilter(sa.received_at)"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "B&R X90",
+      "description": "Controller on Cargo.",
+      "gridPos": {"x": 9, "y": 0, "w": 15, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(l.value_text) FILTER (WHERE s.identifier = '40004') AS \"Model\", max(l.value_text) FILTER (WHERE s.identifier = '40006') AS \"Serial number\", max(l.value_text) FILTER (WHERE s.identifier = '40007') AS \"Software\", max(l.value_text) FILTER (WHERE s.identifier = '40003') AS \"Manufacturer\" FROM latest l JOIN signals s ON s.id = l.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier IN ('40003', '40004', '40006', '40007')"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Now",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Front and rear",
+      "description": "Current values. Front − rear is the imbalance between the two gyros. Pressure is the raw PLC value.",
+      "gridPos": {"x": 0, "y": 5, "w": 14, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {"decimals": 3},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Measurement"}, "properties": [{"id": "decimals", "value": null}]},
+          {"matcher": {"id": "byName", "options": "Unit"}, "properties": [{"id": "decimals", "value": null}]}
+        ]
+      },
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT measurement AS \"Measurement\", unit AS \"Unit\", round(front::numeric, 3) AS \"Front\", round(rear::numeric, 3) AS \"Rear\", round((front - rear)::numeric, 3) AS \"Front − rear\" FROM (SELECT CASE WHEN s.identifier LIKE '%Drehzahl%' THEN 1 WHEN s.identifier LIKE '%Druck%' THEN 2 WHEN s.identifier LIKE '%Lagertemp%' THEN 3 WHEN s.identifier LIKE '%vRMS_X%' THEN 4 WHEN s.identifier LIKE '%vRMS_Y%' THEN 5 WHEN s.identifier LIKE '%vRMS_Z%' THEN 6 END AS ord, CASE WHEN s.identifier LIKE '%Drehzahl%' THEN 'Speed' WHEN s.identifier LIKE '%Druck%' THEN 'Pressure' WHEN s.identifier LIKE '%Lagertemp%' THEN 'Bearing temperature' WHEN s.identifier LIKE '%vRMS_X%' THEN 'Vibration X' WHEN s.identifier LIKE '%vRMS_Y%' THEN 'Vibration Y' WHEN s.identifier LIKE '%vRMS_Z%' THEN 'Vibration Z' END AS measurement, CASE WHEN s.identifier LIKE '%Drehzahl%' THEN 'rpm' WHEN s.identifier LIKE '%Druck%' THEN 'PLC value' WHEN s.identifier LIKE '%Lagertemp%' THEN '°C' ELSE 'mm/s' END AS unit, max(l.value_num) FILTER (WHERE s.identifier LIKE '%front') AS front, max(l.value_num) FILTER (WHERE s.identifier LIKE '%rear') AS rear FROM latest l JOIN signals s ON s.id = l.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier LIKE '::IO_link_in:%' AND s.identifier NOT LIKE '%Vib_Temp%' GROUP BY 1, 2, 3) q ORDER BY ord"
+        }
+      ]
+    },
+    {
       "id": 4,
       "type": "gauge",
       "title": "Front bearing",
-      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 10},
+      "description": "Green below 55 °C, yellow from 55 °C, red from 65 °C.",
+      "gridPos": {"x": 14, "y": 5, "w": 5, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
-          "decimals": 2,
+          "decimals": 1,
           "min": 0,
           "max": 100,
           "color": {"mode": "thresholds"},
@@ -56,12 +183,13 @@
       "id": 5,
       "type": "gauge",
       "title": "Rear bearing",
-      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 10},
+      "description": "Green below 55 °C, yellow from 55 °C, red from 65 °C.",
+      "gridPos": {"x": 19, "y": 5, "w": 5, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
-          "decimals": 2,
+          "decimals": 1,
           "min": 0,
           "max": 100,
           "color": {"mode": "thresholds"},
@@ -95,52 +223,126 @@
       ]
     },
     {
-      "id": 1,
-      "type": "stat",
-      "title": "Logbooks",
-      "gridPos": {"x": 0, "y": 10, "w": 12, "h": 3},
+      "id": 30,
+      "type": "row",
+      "title": "History",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Rotational speed",
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
-          "mappings": [
-            {"type": "value", "options": {"0": {"text": "Offline", "color": "red"}, "1": {"text": "Live", "color": "green"}}}
-          ],
-          "thresholds": {"mode": "absolute", "steps": [{"color": "#F2495C", "value": null}, {"color": "#73BF69", "value": 1}]}
-        }
+          "unit": "rotrpm",
+          "decimals": 0,
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never", "axisSoftMin": 0}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Front"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Rear"}, "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]}
+        ]
       },
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT CASE WHEN EXISTS (SELECT 1 FROM recorder_status rs JOIN controllers c ON c.id = rs.controller_id WHERE c.endpoint LIKE 'sdm://%' AND rs.listening AND rs.last_seen > now() - interval '45 seconds') THEN 1 ELSE 0 END AS \"Recorder\""
+          "rawSql": "SELECT sa.received_at AS \"time\", CASE s.identifier WHEN '::IO_link_in:rDrehzahl_Kreisel_front' THEN 'Front' WHEN '::IO_link_in:rDrehzahl_Kreisel_rear' THEN 'Rear' END AS metric, sa.value_num AS value FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier IN ('::IO_link_in:rDrehzahl_Kreisel_front', '::IO_link_in:rDrehzahl_Kreisel_rear') AND $__timeFilter(sa.received_at) ORDER BY 1"
         }
       ]
     },
     {
-      "id": 3,
-      "type": "stat",
-      "title": "Values",
-      "gridPos": {"x": 12, "y": 10, "w": 12, "h": 3},
+      "id": 15,
+      "type": "timeseries",
+      "title": "Pressure",
+      "description": "Raw PLC value. The X90 does not publish a unit.",
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
-          "mappings": [
-            {"type": "value", "options": {"0": {"text": "Offline", "color": "red"}, "1": {"text": "Live", "color": "green"}}}
-          ],
-          "thresholds": {"mode": "absolute", "steps": [{"color": "#F2495C", "value": null}, {"color": "#73BF69", "value": 1}]}
-        }
+          "decimals": 3,
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never"}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Front"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Rear"}, "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]}
+        ]
       },
-      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
       "targets": [
         {
           "refId": "A",
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT CASE WHEN EXISTS (SELECT 1 FROM recorder_status rs JOIN controllers c ON c.id = rs.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND rs.listening AND rs.last_seen > now() - interval '45 seconds') THEN 1 ELSE 0 END AS \"Values\""
+          "rawSql": "SELECT sa.received_at AS \"time\", CASE s.identifier WHEN '::IO_link_in:rDruck_Kreisel_front' THEN 'Front' WHEN '::IO_link_in:rDruck_Kreisel_rear' THEN 'Rear' END AS metric, sa.value_num AS value FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier IN ('::IO_link_in:rDruck_Kreisel_front', '::IO_link_in:rDruck_Kreisel_rear') AND $__timeFilter(sa.received_at) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Front vibration",
+      "description": "Velocity RMS. The axis follows the data.",
+      "gridPos": {"x": 0, "y": 22, "w": 12, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velmms",
+          "decimals": 3,
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 8, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never", "axisSoftMin": 0}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "X"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Y"}, "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Z"}, "properties": [{"id": "color", "value": {"fixedColor": "#73BF69", "mode": "fixed"}}]}
+        ]
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT sa.received_at AS \"time\", CASE s.identifier WHEN '::IO_link_in:rVib_vRMS_X_front' THEN 'X' WHEN '::IO_link_in:rVib_vRMS_Y_front' THEN 'Y' WHEN '::IO_link_in:rVib_vRMS_Z_front' THEN 'Z' END AS metric, sa.value_num AS value FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier IN ('::IO_link_in:rVib_vRMS_X_front', '::IO_link_in:rVib_vRMS_Y_front', '::IO_link_in:rVib_vRMS_Z_front') AND $__timeFilter(sa.received_at) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Rear vibration",
+      "description": "Velocity RMS. Scaled on its own, so a quiet rear gyro is not stretched to look like the front.",
+      "gridPos": {"x": 12, "y": 22, "w": 12, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velmms",
+          "decimals": 3,
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 8, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never", "axisSoftMin": 0}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "X"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Y"}, "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Z"}, "properties": [{"id": "color", "value": {"fixedColor": "#73BF69", "mode": "fixed"}}]}
+        ]
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT sa.received_at AS \"time\", CASE s.identifier WHEN '::IO_link_in:rVib_vRMS_X_rear' THEN 'X' WHEN '::IO_link_in:rVib_vRMS_Y_rear' THEN 'Y' WHEN '::IO_link_in:rVib_vRMS_Z_rear' THEN 'Z' END AS metric, sa.value_num AS value FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier IN ('::IO_link_in:rVib_vRMS_X_rear', '::IO_link_in:rVib_vRMS_Y_rear', '::IO_link_in:rVib_vRMS_Z_rear') AND $__timeFilter(sa.received_at) ORDER BY 1"
         }
       ]
     },
@@ -148,39 +350,20 @@
       "id": 6,
       "type": "timeseries",
       "title": "Bearing temperature",
-      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 9},
+      "gridPos": {"x": 0, "y": 30, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
           "decimals": 2,
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 18,
-            "gradientMode": "opacity",
-            "spanNulls": true,
-            "showPoints": "never",
-            "axisSoftMin": 20,
-            "axisSoftMax": 70
-          }
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never", "axisSoftMin": 20, "axisSoftMax": 70}
         },
         "overrides": [
-          {
-            "matcher": {"id": "byName", "options": "Front"},
-            "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]
-          },
-          {
-            "matcher": {"id": "byName", "options": "Rear"},
-            "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]
-          }
+          {"matcher": {"id": "byName", "options": "Front"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "Rear"}, "properties": [{"id": "color", "value": {"fixedColor": "#FF9830", "mode": "fixed"}}]}
         ]
       },
-      "options": {
-        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]},
-        "tooltip": {"mode": "multi", "sort": "desc"}
-      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
       "targets": [
         {
           "refId": "A",
@@ -192,23 +375,126 @@
       ]
     },
     {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Front sensor temperature",
+      "description": "Temperature from the front vibration sensor, separate from the bearing.",
+      "gridPos": {"x": 12, "y": 30, "w": 6, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 2,
+          "color": {"mode": "fixed", "fixedColor": "#5794F2"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never"}
+        }
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "single"}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT sa.received_at AS \"time\", sa.value_num AS \"Front\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier = '::IO_link_in:rVib_Temp_front' AND $__timeFilter(sa.received_at) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Rear sensor temperature",
+      "description": "Temperature from the rear vibration sensor. It has its own scale because the reading is far from the front sensor.",
+      "gridPos": {"x": 18, "y": 30, "w": 6, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 3,
+          "color": {"mode": "fixed", "fixedColor": "#FF9830"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 12, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never"}
+        }
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "min", "max"]}, "tooltip": {"mode": "single"}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT sa.received_at AS \"time\", sa.value_num AS \"Rear\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier = '::IO_link_in:rVib_Temp_rear' AND $__timeFilter(sa.received_at) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "row",
+      "title": "Logger",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 38, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Warnings and errors",
+      "description": "Level 3 is an error, level 2 is a warning. Information and success entries stay in the full logbook below.",
+      "gridPos": {"x": 0, "y": 39, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "time"}, "properties": [{"id": "unit", "value": "dateTimeFromNow"}]},
+          {"matcher": {"id": "byName", "options": "PLC time"}, "properties": [{"id": "unit", "value": "dateTimeAsIso"}]},
+          {
+            "matcher": {"id": "byName", "options": "Level"},
+            "properties": [
+              {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Warning": {"text": "Warning", "color": "orange", "index": 0},
+                      "Error": {"text": "Error", "color": "red", "index": 1}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sa.received_at AS \"time\", sa.time AS \"PLC time\", s.name AS \"Book\", CASE WHEN sa.value_num >= 3 THEN 'Error' ELSE 'Warning' END AS \"Level\", sa.status AS \"Code\", sa.value_text AS \"Message\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.endpoint LIKE 'sdm://%' AND sa.value_num >= 2 AND $__timeFilter(sa.received_at) ORDER BY sa.value_num DESC, sa.received_at DESC LIMIT 50"
+        }
+      ]
+    },
+    {
       "id": 8,
       "type": "row",
-      "title": "All signals",
+      "title": "Gyro signals",
       "collapsed": true,
-      "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1},
+      "gridPos": {"x": 0, "y": 47, "w": 24, "h": 1},
       "panels": [
         {
           "id": 7,
           "type": "table",
-          "title": "Latest values",
-          "gridPos": {"x": 0, "y": 23, "w": 24, "h": 8},
+          "title": "Latest gyro values",
+          "gridPos": {"x": 0, "y": 48, "w": 24, "h": 8},
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
           "fieldConfig": {
             "defaults": {},
             "overrides": [
               {"matcher": {"id": "byName", "options": "Time"}, "properties": [{"id": "unit", "value": "dateTimeFromNow"}]},
-              {"matcher": {"id": "byName", "options": "Value"}, "properties": [{"id": "decimals", "value": 2}]}
+              {"matcher": {"id": "byName", "options": "Value"}, "properties": [{"id": "decimals", "value": 3}]}
             ]
           },
           "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
@@ -218,7 +504,7 @@
               "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT regexp_replace(s.name, '^.*/', '') AS \"Signal\", l.time AS \"Time\", l.value_num AS \"Value\", l.value_text AS \"Text\" FROM latest l JOIN signals s ON s.id = l.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' ORDER BY s.name"
+              "rawSql": "SELECT regexp_replace(s.name, '^.*/', '') AS \"Signal\", l.time AS \"Time\", l.value_num AS \"Value\" FROM latest l JOIN signals s ON s.id = l.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.name = 'B&R X90' AND c.endpoint LIKE 'opc.tcp://%' AND s.identifier LIKE '::IO_link_in:%' ORDER BY s.name"
             }
           ]
         }
@@ -227,21 +513,42 @@
     {
       "id": 9,
       "type": "row",
-      "title": "Logbook",
+      "title": "Full logbook",
       "collapsed": true,
-      "gridPos": {"x": 0, "y": 23, "w": 24, "h": 1},
+      "gridPos": {"x": 0, "y": 48, "w": 24, "h": 1},
       "panels": [
         {
           "id": 2,
           "type": "table",
           "title": "Logbook",
-          "gridPos": {"x": 0, "y": 24, "w": 24, "h": 12},
+          "description": "Every log line in the selected time range. Errors and warnings are listed before information.",
+          "gridPos": {"x": 0, "y": 49, "w": 24, "h": 12},
           "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
           "fieldConfig": {
             "defaults": {},
             "overrides": [
               {"matcher": {"id": "byName", "options": "time"}, "properties": [{"id": "unit", "value": "dateTimeFromNow"}]},
-              {"matcher": {"id": "byName", "options": "PLC time"}, "properties": [{"id": "unit", "value": "dateTimeAsIso"}]}
+              {"matcher": {"id": "byName", "options": "PLC time"}, "properties": [{"id": "unit", "value": "dateTimeAsIso"}]},
+              {
+                "matcher": {"id": "byName", "options": "Level"},
+                "properties": [
+                  {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Success": {"text": "Success", "color": "green", "index": 0},
+                          "Information": {"text": "Information", "color": "blue", "index": 1},
+                          "Warning": {"text": "Warning", "color": "orange", "index": 2},
+                          "Error": {"text": "Error", "color": "red", "index": 3}
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           },
           "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
@@ -251,7 +558,7 @@
               "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT sa.received_at AS \"time\", sa.time AS \"PLC time\", s.name AS \"Book\", sa.value_num AS \"Level\", sa.status AS \"Code\", sa.value_text AS \"Message\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.endpoint LIKE 'sdm://%' AND $__timeFilter(sa.received_at) ORDER BY sa.received_at DESC"
+              "rawSql": "SELECT sa.received_at AS \"time\", sa.time AS \"PLC time\", s.name AS \"Book\", CASE WHEN sa.value_num >= 3 THEN 'Error' WHEN sa.value_num >= 2 THEN 'Warning' WHEN sa.value_num >= 1 THEN 'Information' ELSE 'Success' END AS \"Level\", sa.status AS \"Code\", sa.value_text AS \"Message\" FROM samples sa JOIN signals s ON s.id = sa.signal_id JOIN controllers c ON c.id = s.controller_id WHERE c.endpoint LIKE 'sdm://%' AND $__timeFilter(sa.received_at) ORDER BY sa.value_num DESC, sa.received_at DESC LIMIT 200"
             }
           ]
         }

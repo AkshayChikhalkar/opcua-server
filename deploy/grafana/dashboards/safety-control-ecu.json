@@ -1,8 +1,9 @@
 {
   "uid": "safety-control-ecu",
-  "title": "Safety Control ECU",
-  "description": "History charts use the time a sample arrived. The controller clock runs ahead of the database, which had left those charts empty.",
+  "title": "Cargo · Safety ECU",
+  "description": "Cargo vehicle, Safety Control ECU. History charts use the time a sample arrived. The controller clock runs ahead of the database, which had left those charts empty.",
   "tags": [
+    "cargo",
     "opcua",
     "ecu"
   ],

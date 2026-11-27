@@ -1,8 +1,8 @@
 {
   "uid": "lynx-bms",
-  "title": "Lynx Smart BMS",
-  "description": "Instant readout forwarded by the Shelly Pro 1 over Wi-Fi.",
-  "tags": ["lynx", "bms"],
+  "title": "Cargo · Lynx BMS",
+  "description": "Cargo vehicle, Lynx Smart BMS. Instant readout forwarded by the Shelly Pro 1 over Wi-Fi.",
+  "tags": ["cargo", "lynx", "bms"],
   "timezone": "browser",
   "refresh": "5s",
   "schemaVersion": 39,
