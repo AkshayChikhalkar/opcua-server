@@ -139,7 +139,7 @@
     {
       "id": 4,
       "type": "gauge",
-      "title": "Front bearing",
+      "title": "Front bearing temperature (rLagertemp_Kreisel_front)",
       "description": "Green below 55 °C, yellow from 55 °C, red from 65 °C.",
       "gridPos": {"x": 14, "y": 5, "w": 5, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
@@ -182,7 +182,7 @@
     {
       "id": 5,
       "type": "gauge",
-      "title": "Rear bearing",
+      "title": "Rear bearing temperature (rLagertemp_Kreisel_rear)",
       "description": "Green below 55 °C, yellow from 55 °C, red from 65 °C.",
       "gridPos": {"x": 19, "y": 5, "w": 5, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
@@ -233,7 +233,7 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Rotational speed",
+      "title": "Rotational speed (rDrehzahl_Kreisel)",
       "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
@@ -261,7 +261,7 @@
     {
       "id": 15,
       "type": "timeseries",
-      "title": "Pressure",
+      "title": "Pressure (rDruck_Kreisel)",
       "description": "Raw PLC value. The X90 does not publish a unit.",
       "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
@@ -289,9 +289,9 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "Front vibration",
-      "description": "Velocity RMS. The axis follows the data.",
-      "gridPos": {"x": 0, "y": 22, "w": 12, "h": 8},
+      "title": "Front vibration (rVib_vRMS)",
+      "description": "Velocity RMS of the front vibration sensor: rVib_vRMS_X_front, rVib_vRMS_Y_front, rVib_vRMS_Z_front.",
+      "gridPos": {"x": 0, "y": 30, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
@@ -319,9 +319,9 @@
     {
       "id": 17,
       "type": "timeseries",
-      "title": "Rear vibration",
-      "description": "Velocity RMS. Scaled on its own, so a quiet rear gyro is not stretched to look like the front.",
-      "gridPos": {"x": 12, "y": 22, "w": 12, "h": 8},
+      "title": "Rear vibration (rVib_vRMS)",
+      "description": "Velocity RMS of the rear vibration sensor: rVib_vRMS_X_rear, rVib_vRMS_Y_rear, rVib_vRMS_Z_rear.",
+      "gridPos": {"x": 12, "y": 30, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
@@ -349,14 +349,15 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Bearing temperature",
-      "gridPos": {"x": 0, "y": 30, "w": 12, "h": 8},
+      "title": "Bearing temperature (rLagertemp_Kreisel)",
+      "description": "Gyro bearing temperature: rLagertemp_Kreisel_front and rLagertemp_Kreisel_rear. Separate from the vibration-sensor temperature.",
+      "gridPos": {"x": 0, "y": 22, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
           "decimals": 2,
-          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never", "axisSoftMin": 20, "axisSoftMax": 70}
+          "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 18, "gradientMode": "opacity", "spanNulls": true, "showPoints": "never"}
         },
         "overrides": [
           {"matcher": {"id": "byName", "options": "Front"}, "properties": [{"id": "color", "value": {"fixedColor": "#5794F2", "mode": "fixed"}}]},
@@ -377,9 +378,9 @@
     {
       "id": 23,
       "type": "timeseries",
-      "title": "Front sensor temperature",
-      "description": "Temperature from the front vibration sensor, separate from the bearing.",
-      "gridPos": {"x": 12, "y": 30, "w": 6, "h": 8},
+      "title": "Front vibration sensor temperature (rVib_Temp_front)",
+      "description": "Temperature of the front vibration sensor, PLC variable rVib_Temp_front.",
+      "gridPos": {"x": 12, "y": 22, "w": 6, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
@@ -403,9 +404,9 @@
     {
       "id": 24,
       "type": "timeseries",
-      "title": "Rear sensor temperature",
-      "description": "Temperature from the rear vibration sensor. It has its own scale because the reading is far from the front sensor.",
-      "gridPos": {"x": 18, "y": 30, "w": 6, "h": 8},
+      "title": "Rear vibration sensor temperature (rVib_Temp_rear)",
+      "description": "Temperature of the rear vibration sensor, PLC variable rVib_Temp_rear.",
+      "gridPos": {"x": 18, "y": 22, "w": 6, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "P40AE60E18F02DE32"},
       "fieldConfig": {
         "defaults": {
