@@ -1,6 +1,5 @@
 {
-  "source": "auto",
-  "shelly": "http://192.168.140.36",
+  "source": "bluetooth",
   "interval_seconds": 5,
   "devices": {
     "aa:bb:cc:dd:ee:ff": {

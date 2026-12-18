@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import struct
 import threading
 import time
@@ -31,9 +30,11 @@ from bleak.exc import BleakError
 from victron_ble.devices import detect_device_type
 from victron_ble.exceptions import AdvertisementKeyMismatchError
 
+from recorder_common import connect_postgres, load_env_file, upsert_controller
+
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "lynx.local.json"
-SCRIPT_PATH = ROOT / "shelly" / "lynx_scan.js"
+SCRIPT_PATH = ROOT / "deploy" / "lynx" / "lynx_scan.js"
 DEFAULT_SHELLY = "http://192.168.140.36"
 SCRIPT_NAME = "lynx-ble"
 
@@ -61,18 +62,6 @@ FIELD_NAMES = {
     "battery_temperature": "battery_temperature_c",
     "temperature": "temperature_c",
 }
-
-
-def load_env_file() -> None:
-    path = ROOT / ".env"
-    if not path.is_file():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def normalise_mac(value: str) -> str:
@@ -247,16 +236,7 @@ class Store:
 
     @classmethod
     def connect(cls) -> "Store":
-        load_env_file()
-        connection = psycopg.connect(
-            host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            port=int(os.environ.get("POSTGRES_PORT", "5432")),
-            user=os.environ.get("POSTGRES_USER", "recorder"),
-            password=os.environ["POSTGRES_PASSWORD"],
-            dbname=os.environ.get("POSTGRES_DB", "recorder"),
-            autocommit=True,
-        )
-        return cls(connection)
+        return cls(connect_postgres())
 
     def close(self) -> None:
         self.connection.close()
@@ -266,16 +246,7 @@ class Store:
         if cached is not None:
             return cached
         with self.connection.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO controllers (name, endpoint)
-                VALUES (%s, %s)
-                ON CONFLICT (endpoint) DO UPDATE SET name = EXCLUDED.name
-                RETURNING id
-                """,
-                (name, endpoint),
-            )
-            controller_id = cur.fetchone()[0]
+            controller_id = upsert_controller(cur, name, endpoint)
         self.controllers[endpoint] = controller_id
         return controller_id
 
@@ -577,6 +548,7 @@ def record(config: dict) -> None:
 
 
 def main() -> None:
+    load_env_file()
     parser = argparse.ArgumentParser(description="Record Lynx Smart BMS values from Bluetooth.")
     parser.add_argument("--install", action="store_true", help="Upload the scan script and enable Bluetooth")
     parser.add_argument("--restart-shelly", action="store_true", help="Restart the Shelly so Bluetooth starts")

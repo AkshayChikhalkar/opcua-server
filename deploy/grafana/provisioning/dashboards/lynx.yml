@@ -3,7 +3,7 @@ apiVersion: 1
 providers:
   - name: lynx-bms
     orgId: 1
-    folder: Cargo
+    folder: "__VEHICLE__"
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30

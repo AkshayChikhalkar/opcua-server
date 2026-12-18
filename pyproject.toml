@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "monocab-fleet"
+version = "0.1.0"
+description = "Per-vehicle OPC UA / Lynx telemetry appliance with Timescale and Grafana"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "asyncua==1.1.8",
+  "cryptography==46.0.5",
+  "psycopg[binary]==3.2.10",
+  "victron_ble==0.9.3",
+  "paramiko==5.1.0",
+  "bleak==3.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.4.2",
+  "ruff==0.14.3",
+]
+
+[project.scripts]
+fleet = "fleet_cli:main"
+
+[tool.setuptools]
+py-modules = [
+  "fleet_cli",
+  "nodes",
+  "apply_node",
+  "recorder_common",
+  "record_all",
+  "ecu_client",
+  "br_recorder",
+  "lynx_recorder",
+  "deploy",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]

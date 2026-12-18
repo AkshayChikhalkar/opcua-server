@@ -8,7 +8,11 @@ recordings
 ecu.local.json
 lynx.local.json
 br.local.json
-shelly/devices.json
 *.pem
 *.der
-tetmp
+deploy/grafana/rendered
+tests
+.github
+docs
+*.md
+.git

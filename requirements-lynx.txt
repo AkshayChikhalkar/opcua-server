@@ -1,0 +1,4 @@
+# Host-side Lynx recorder (Bluetooth dongle). Not used inside Docker on Windows.
+psycopg[binary]==3.2.10
+victron_ble==0.9.3
+bleak==3.0.2

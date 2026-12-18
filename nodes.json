@@ -1,0 +1,17 @@
+{
+  "prefix": 24,
+  "gateway": "192.168.140.1",
+  "home_dashboard": "br-x90",
+  "nodes": {
+    "cargo": {
+      "ip": "192.168.140.21",
+      "tailscale": "100.88.112.77",
+      "vehicle": "Cargo"
+    },
+    "heinrich": {
+      "ip": "192.168.140.22",
+      "tailscale": "100.70.120.118",
+      "vehicle": "Heinrich"
+    }
+  }
+}

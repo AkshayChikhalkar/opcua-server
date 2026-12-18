@@ -2,10 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "safety-control-ecu",
-    "annotations": {
-      "grafana.app/folder": "bg5kdxiy0t3pcc"
-    }
+    "name": "safety-control-ecu"
   },
   "spec": {
     "annotations": [
@@ -33,7 +30,7 @@
       }
     ],
     "cursorSync": "Off",
-    "description": "Cargo vehicle, Safety Control ECU. Overview is the battery and controller. Power flow shows the four DC/DC converters: 48 V non-safe, 24 V non-safe, 24 V cabin, and 24 V safe.",
+    "description": "__VEHICLE__ vehicle, Safety Control ECU. Overview is the battery and controller. Power flow shows the four DC/DC converters: 48 V non-safe, 24 V non-safe, 24 V cabin, and 24 V safe.",
     "editable": true,
     "elements": {
       "panel-1": {
@@ -5662,7 +5659,7 @@
     "tags": [
       "opcua",
       "ecu",
-      "cargo"
+      "__VEHICLE_SLUG__"
     ],
     "timeSettings": {
       "timezone": "browser",
@@ -5684,7 +5681,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "Cargo \u00b7 Safety ECU",
+    "title": "__VEHICLE__ \u00b7 Safety ECU",
     "variables": [
       {
         "kind": "QueryVariable",

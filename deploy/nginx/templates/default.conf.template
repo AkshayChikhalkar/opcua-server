@@ -1,31 +1,23 @@
-map $http_upgrade $connection_upgrade {
-    default upgrade;
-    ''      close;
-}
-
-# ECU name → Grafana dashboard only (no SDM forward).
 server {
     listen 80 default_server;
-    server_name ${ECU_NAME} localhost 127.0.0.1 _;
+    server_name _;
 
     location = / {
-        return 302 /dashboard/d/br-x90;
+        return 302 /d/__HOME_DASHBOARD__;
     }
 
-    location = /dashboard {
-        return 302 /dashboard/d/br-x90;
-    }
-
-    location /dashboard/ {
+    location / {
         proxy_pass http://grafana:3000;
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Connection "upgrade";
         proxy_read_timeout 60s;
-        proxy_buffering off;
+        proxy_buffer_size 128k;
+        proxy_buffers 8 256k;
+        proxy_busy_buffers_size 256k;
     }
 }

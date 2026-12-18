@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import signal
 import subprocess
 import sys
@@ -14,19 +15,33 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-RECORDERS = (
+ALL_RECORDERS = (
     ("br", [sys.executable, "-u", str(ROOT / "br_recorder.py")]),
     ("ecu", [sys.executable, "-u", str(ROOT / "ecu_client.py")]),
     ("lynx", [sys.executable, "-u", str(ROOT / "lynx_recorder.py")]),
 )
 
 
+def selected_recorders() -> tuple[tuple[str, list[str]], ...]:
+    """RECORDERS=br,ecu skips Lynx in Docker (Bluetooth stays on the Windows host)."""
+    raw = (os.environ.get("RECORDERS") or "").strip()
+    if not raw:
+        return ALL_RECORDERS
+    wanted = {part.strip().lower() for part in raw.split(",") if part.strip()}
+    chosen = tuple(item for item in ALL_RECORDERS if item[0] in wanted)
+    if not chosen:
+        print("[record] RECORDERS=%r matched nothing; using all" % raw, flush=True)
+        return ALL_RECORDERS
+    return chosen
+
+
 class Supervisor:
     def __init__(self) -> None:
         self.stopping = False
+        self.recorders = selected_recorders()
         self.processes: dict[str, subprocess.Popen[str]] = {}
-        self.backoff = {name: 1.0 for name, _command in RECORDERS}
-        self.next_start = {name: 0.0 for name, _command in RECORDERS}
+        self.backoff = {name: 1.0 for name, _command in self.recorders}
+        self.next_start = {name: 0.0 for name, _command in self.recorders}
 
     def start(self, name: str, command: list[str]) -> None:
         print("[record] starting %s" % name, flush=True)
@@ -60,7 +75,8 @@ class Supervisor:
     def run(self) -> int:
         signal.signal(signal.SIGINT, self.stop)
         signal.signal(signal.SIGTERM, self.stop)
-        commands = dict(RECORDERS)
+        print("[record] starting %s" % ", ".join(name for name, _ in self.recorders), flush=True)
+        commands = dict(self.recorders)
         while not self.stopping:
             now = time.monotonic()
             for name, command in commands.items():
@@ -88,5 +104,24 @@ class Supervisor:
         return 0
 
 
+def announce() -> None:
+    node = os.environ.get("NODE", "")
+    vehicle = os.environ.get("VEHICLE", "")
+    env_path = ROOT / ".env"
+    if env_path.is_file() and (not node or not vehicle):
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            value = value.strip().strip('"')
+            if key.strip() == "NODE" and not node:
+                node = value
+            elif key.strip() == "VEHICLE" and not vehicle:
+                vehicle = value
+    if node or vehicle:
+        print("[record] node %s, vehicle %s" % (node or "unset", vehicle or "unset"), flush=True)
+
+
 if __name__ == "__main__":
+    announce()
     sys.exit(Supervisor().run())

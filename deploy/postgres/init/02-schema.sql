@@ -3,8 +3,11 @@ CREATE EXTENSION IF NOT EXISTS timescaledb;
 CREATE TABLE IF NOT EXISTS controllers (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name text NOT NULL,
-    endpoint text NOT NULL UNIQUE
+    endpoint text NOT NULL UNIQUE,
+    vehicle text NOT NULL DEFAULT 'unknown'
 );
+
+CREATE INDEX IF NOT EXISTS controllers_vehicle_idx ON controllers (vehicle);
 
 CREATE TABLE IF NOT EXISTS signals (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

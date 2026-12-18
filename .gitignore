@@ -5,9 +5,15 @@ certs/
 .env
 ecu.local.json
 lynx.local.json
+br.local.json
 deploy.local.json
+node.local.json
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+deploy/grafana/rendered/
 recordings/
-tetmp
-shelly/devices.json
 *.pem
 *.der

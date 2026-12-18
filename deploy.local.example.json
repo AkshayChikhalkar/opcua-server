@@ -1,0 +1,14 @@
+{
+  "nodes": {
+    "cargo": {
+      "user": "monocab_ipc",
+      "password": "change-me",
+      "remote_dir": "C:/Users/monocab_ipc/opcua-recorders"
+    },
+    "heinrich": {
+      "user": "monocab_ipc2",
+      "password": "change-me",
+      "remote_dir": "C:/Users/MONOCAB_IPC2/opcua-recorders"
+    }
+  }
+}

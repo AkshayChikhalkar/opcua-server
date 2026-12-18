@@ -24,9 +24,9 @@ import socket
 import sys
 import threading
 import time
-from datetime import datetime, timezone
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -35,6 +35,8 @@ from asyncua import Client, ua
 from asyncua.common.node import Node
 from asyncua.crypto.cert_gen import setup_self_signed_certificate
 from cryptography.x509.oid import ExtendedKeyUsageOID
+
+from recorder_common import connect_postgres, load_env_file, postgres_enabled, upsert_controller
 
 DISCOVERY_PORTS = (4840, 4841)
 PROBE_TIMEOUT = 1.5
@@ -167,32 +169,14 @@ class SampleStore:
 
     @classmethod
     def connect(cls) -> "SampleStore":
-        load_env_file()
-        connection = psycopg.connect(
-            host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            port=int(os.environ.get("POSTGRES_PORT", "5432")),
-            user=os.environ.get("POSTGRES_USER", "recorder"),
-            password=os.environ["POSTGRES_PASSWORD"],
-            dbname=os.environ.get("POSTGRES_DB", "recorder"),
-            autocommit=True,
-        )
-        return cls(connection)
+        return cls(connect_postgres())
 
     def close(self) -> None:
         self.connection.close()
 
     def register(self, endpoint: str, name: str, variables: list[Node]) -> None:
         with self.connection.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO controllers (name, endpoint)
-                VALUES (%s, %s)
-                ON CONFLICT (endpoint) DO UPDATE SET name = EXCLUDED.name
-                RETURNING id
-                """,
-                (name, endpoint),
-            )
-            controller_id = cur.fetchone()[0]
+            controller_id = upsert_controller(cur, name, endpoint)
             self.controller_id = controller_id
             for node in variables:
                 identifier = str(node.nodeid.Identifier)
@@ -277,23 +261,6 @@ class SampleStore:
                     )
         except Exception:
             pass
-
-
-def load_env_file() -> None:
-    path = Path(__file__).resolve().parent / ".env"
-    if not path.is_file():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-
-
-def postgres_enabled() -> bool:
-    load_env_file()
-    return bool(os.environ.get("POSTGRES_PASSWORD"))
 
 
 def local_ipv4_networks() -> set[ipaddress.IPv4Network]:
@@ -991,6 +958,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    load_env_file()
     args = parse_args()
     config = load_config()
     if args.scan:

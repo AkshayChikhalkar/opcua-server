@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import threading
 import time
 import urllib.error
@@ -26,6 +25,8 @@ from urllib.parse import quote
 import psycopg
 from asyncua import Client, ua
 from asyncua.common.node import Node
+
+from recorder_common import connect_postgres, load_env_file, upsert_controller
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "br.local.json"
@@ -49,18 +50,6 @@ BOOK_NAMES = {
     "$unitsys": "Unit system log",
     "$versinfo": "Version log",
 }
-
-
-def load_env_file() -> None:
-    path = ROOT / ".env"
-    if not path.is_file():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def load_config() -> dict:
@@ -149,16 +138,7 @@ class Store:
 
     @classmethod
     def connect(cls) -> "Store":
-        load_env_file()
-        connection = psycopg.connect(
-            host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            port=int(os.environ.get("POSTGRES_PORT", "5432")),
-            user=os.environ.get("POSTGRES_USER", "recorder"),
-            password=os.environ["POSTGRES_PASSWORD"],
-            dbname=os.environ.get("POSTGRES_DB", "recorder"),
-            autocommit=True,
-        )
-        return cls(connection)
+        return cls(connect_postgres())
 
     def close(self) -> None:
         self.connection.close()
@@ -167,16 +147,7 @@ class Store:
         if self.controller_id is not None:
             return self.controller_id
         with self.connection.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO controllers (name, endpoint)
-                VALUES (%s, %s)
-                ON CONFLICT (endpoint) DO UPDATE SET name = EXCLUDED.name
-                RETURNING id
-                """,
-                (CONTROLLER_NAME, endpoint),
-            )
-            self.controller_id = cur.fetchone()[0]
+            self.controller_id = upsert_controller(cur, CONTROLLER_NAME, endpoint)
             cur.execute(
                 """
                 SELECT s.identifier, sa.time, sa.status, sa.value_text
@@ -308,16 +279,7 @@ class ValueStore:
 
     @classmethod
     def connect(cls, endpoint: str) -> "ValueStore":
-        load_env_file()
-        connection = psycopg.connect(
-            host=os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            port=int(os.environ.get("POSTGRES_PORT", "5432")),
-            user=os.environ.get("POSTGRES_USER", "recorder"),
-            password=os.environ["POSTGRES_PASSWORD"],
-            dbname=os.environ.get("POSTGRES_DB", "recorder"),
-            autocommit=True,
-        )
-        return cls(connection, endpoint)
+        return cls(connect_postgres(), endpoint)
 
     def close(self) -> None:
         self.connection.close()
@@ -326,16 +288,7 @@ class ValueStore:
         with self.lock:
             with self.connection.cursor() as cur:
                 if self.controller_id is None:
-                    cur.execute(
-                        """
-                        INSERT INTO controllers (name, endpoint)
-                        VALUES (%s, %s)
-                        ON CONFLICT (endpoint) DO UPDATE SET name = EXCLUDED.name
-                        RETURNING id
-                        """,
-                        (CONTROLLER_NAME, self.endpoint),
-                    )
-                    self.controller_id = cur.fetchone()[0]
+                    self.controller_id = upsert_controller(cur, CONTROLLER_NAME, self.endpoint)
                 for node, name in variables:
                     key = node.nodeid.to_string()
                     if key in self.signals:
@@ -593,6 +546,7 @@ def poll_once(host: str, store: Store) -> int:
 
 
 def main() -> None:
+    load_env_file()
     parser = argparse.ArgumentParser(description="Record B&R X90 logbooks and OPC UA values.")
     parser.add_argument("--once", action="store_true", help="Read the logbooks once and exit.")
     args = parser.parse_args()
